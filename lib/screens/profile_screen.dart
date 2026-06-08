@@ -43,7 +43,27 @@ class ProfileScreen extends StatelessWidget {
           }
           final user = snapshot.data;
           if (user == null) {
-            return const Center(child: Text('Erro ao carregar perfil.'));
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('Erro ao carregar perfil. O banco foi reiniciado?'),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () async {
+                      await Supabase.instance.client.auth.signOut();
+                      if (context.mounted) {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(builder: (_) => const AuthScreen()),
+                        );
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                    child: const Text('Sair e Criar Nova Conta', style: TextStyle(color: Colors.white)),
+                  ),
+                ],
+              ),
+            );
           }
 
           return Column(

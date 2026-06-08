@@ -3,8 +3,22 @@ import '../data/supabase_service.dart';
 import '../models/anime.dart';
 import '../widgets/anime_grid_item.dart';
 
-class ExploreScreen extends StatelessWidget {
+class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
+
+  @override
+  State<ExploreScreen> createState() => _ExploreScreenState();
+}
+
+class _ExploreScreenState extends State<ExploreScreen> {
+  String _searchQuery = '';
+  late Future<List<Anime>> _animesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _animesFuture = SupabaseService.getAnimes();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,11 +31,16 @@ class ExploreScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: TextField(
+              onChanged: (value) {
+                setState(() {
+                  _searchQuery = value.toLowerCase();
+                });
+              },
               decoration: InputDecoration(
                 hintText: 'Buscar animes e mangás...',
                 prefixIcon: const Icon(Icons.search, color: Colors.grey),
                 filled: true,
-                fillColor: const Color(0xFF1E1E1E),
+                fillColor: const Color(0xFF141414),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -32,15 +51,24 @@ class ExploreScreen extends StatelessWidget {
           ),
           Expanded(
             child: FutureBuilder<List<Anime>>(
-              future: SupabaseService.getAnimes(),
+              future: _animesFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const Center(child: CircularProgressIndicator(color: Colors.orange));
                 }
                 if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
                   return const Center(child: Text('Nenhum anime encontrado.'));
                 }
-                final animes = snapshot.data!;
+                
+                // Filtro local da pesquisa
+                final animes = snapshot.data!.where((anime) {
+                  return anime.title.toLowerCase().contains(_searchQuery);
+                }).toList();
+
+                if (animes.isEmpty) {
+                  return Center(child: Text('Nenhum resultado para "$_searchQuery"'));
+                }
+
                 return GridView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
